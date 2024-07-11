@@ -1,9 +1,9 @@
-from shipdan_application.settings.local import *
+from config.settings.local import *
 
 DATABASES = {
     'default': {
         'ENGINE': 'tests.database',
-        'NAME': 'shipdan_application',
+        'NAME': 'application',
         'USER': 'django',
         'PASSWORD': 'django',
         'HOST': 'localhost',

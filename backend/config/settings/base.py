@@ -137,7 +137,7 @@ REST_FRAMEWORK = {
     'TIME_FORMAT': '%s.%f',
     'TIME_INPUT_FORMATS': '%s.%f',
     'EXCEPTION_HANDLER': 'core.exception_handler.custom_exception_handler',
-    'DEFAULT_SCHEMA_CLASS': 'shipdan_application.settings.base_schema.DTOSchema',
+    'DEFAULT_SCHEMA_CLASS': 'config.settings.base_schema.DTOSchema',
 }
 
 SIMPLE_JWT = {
