@@ -36,6 +36,8 @@ DJANGO_APPS = [
 PROJECT_APPS = [
     'accounts',
     'core',
+
+    # 'social_app',
 ]
 
 THIRD_PARTY_APPS = [
@@ -47,6 +49,12 @@ THIRD_PARTY_APPS = [
     'corsheaders',
 
     'django_extensions',
+
+    # django-allauth
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.kakao',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + PROJECT_APPS + THIRD_PARTY_APPS
@@ -60,7 +68,10 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'debug_toolbar.middleware.DebugToolbarMiddleware'
+    'allauth.account.middleware.AccountMiddleware',
+
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
+
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -124,6 +135,9 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Custom User Model
+AUTH_USER_MODEL = 'accounts.User'
+
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -168,6 +182,14 @@ CORS_ALLOW_HEADERS = list(default_headers) + [
 
 SITE_ID = 1
 
+# django-allauth settings
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_USERNAME_REQUIRED = False
+ACCOUNT_AUTHENTICATION_METHOD = 'email'
+ACCOUNT_EMAIL_REQUIRED = True
+
+# django-allauth adapter
+SOCIALACCOUNT_ADAPTER = 'social_app.adapters.CustomSocialAccountAdapter'
 
 STORAGES = {
     "default": {

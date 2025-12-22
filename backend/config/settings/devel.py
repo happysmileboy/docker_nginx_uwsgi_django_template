@@ -37,3 +37,17 @@ STATIC_URL = "https://%s/%s/" % (AWS_S3_CUSTOM_DOMAIN, AWS_STATIC_LOCATION)
 
 # Media Setting
 MEDIA_URL = "https://%s/" % AWS_S3_CUSTOM_DOMAIN
+
+# Kakao OAuth
+KAKAO_REST_API_KEY = get_secrets('KAKAO_REST_API_KEY')
+
+# django-allauth Social Account Providers
+SOCIALACCOUNT_PROVIDERS = {
+    'kakao': {
+        'APP': {
+            'client_id': KAKAO_REST_API_KEY,
+            'secret': KAKAO_REST_API_KEY,
+            'key': ''
+        }
+    }
+}

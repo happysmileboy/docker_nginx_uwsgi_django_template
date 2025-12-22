@@ -16,11 +16,17 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from rest_framework_simplejwt.views import TokenObtainSlidingView, TokenRefreshSlidingView
+
 from config import settings
 from drf_spectacular.views import SpectacularSwaggerView, SpectacularAPIView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+
+    # jwt api
+    path('api/token/', TokenObtainSlidingView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshSlidingView.as_view(), name='token_refresh'),
 ]
 
 if settings.DEBUG:
