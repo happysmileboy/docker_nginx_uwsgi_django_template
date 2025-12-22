@@ -271,3 +271,35 @@ def create_pagination_schema(output_dto_class: type[BaseOutputDTO]):
         model_config = ConfigDict(extra='allow')
 
     return PaginationResponse
+
+
+def dto_layer(dto_class):
+    """
+    DRF Serializer와 Pydantic DTO를 연결하는 데코레이터
+
+    Usage:
+        @dto_layer(UserOutputDTO)
+        class UserListSerializer(serializers.ModelSerializer):
+            ...
+
+    Serializer의 data를 자동으로 Pydantic DTO로 변환 가능하도록 연결
+    """
+    def decorator(serializer_class):
+        # 원본 __init__ 저장
+        original_init = serializer_class.__init__
+
+        def __init__(self, *args, **kwargs):
+            # 원본 init 호출
+            original_init(self, *args, **kwargs)
+            # dto_class 속성 추가
+            self.dto_class = dto_class
+
+        # __init__ 교체
+        serializer_class.__init__ = __init__
+
+        # 클래스 속성으로도 저장 (테스트에서 접근 가능하도록)
+        serializer_class.dto_class = dto_class
+
+        return serializer_class
+
+    return decorator

@@ -27,6 +27,9 @@ urlpatterns = [
     # jwt api
     path('api/token/', TokenObtainSlidingView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshSlidingView.as_view(), name='token_refresh'),
+
+    # accounts api
+    path('api/accounts/', include('accounts.urls')),
 ]
 
 if settings.DEBUG:
