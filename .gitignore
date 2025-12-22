@@ -455,3 +455,6 @@ $RECYCLE.BIN/
 secrets.json
 playground/
 staticfiles/
+
+_bmad
+.claude
