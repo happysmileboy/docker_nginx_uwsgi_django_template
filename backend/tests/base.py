@@ -5,11 +5,12 @@ from collections import defaultdict
 import functools
 from typing import List, get_origin, get_args
 
+from pydantic import BaseModel, ValidationError
 from rest_framework.response import Response
 from rest_framework.utils.serializer_helpers import ReturnList
 
 from core.base_service import ServiceException
-from dtos import BaseInputDTO, BaseOutputDTO, DTOChecker, DTOFormatter, ErrorStatus
+from dtos.base import BaseInputDTO, BaseOutputDTO, ErrorStatus
 from django.db import connection
 from rest_framework.test import APITestCase
 
@@ -23,31 +24,99 @@ class DefaultTestCase(APITestCase):
     output_dto_class = None
 
     def check_output_dto(self, dto):
+        """
+        Pydantic 기반 DTO 검증
+
+        Args:
+            dto: 검증할 DTO (Pydantic BaseModel 인스턴스, dict, list 등)
+        """
         if self.output_dto_class is None:
             self.fail('you have to set output_dto_class or use @dto_wrapper')
-        if getattr(dto, 'serializer', None) is not None:
-            if not hasattr(dto.serializer, 'dto_class'):
-                self.fail(f'{dto.serializer} does not have "dto_class"')
-            if type(dto) is ReturnList:
-                self.assertTrue(
-                    List[dto.serializer.dto_class] is self.output_dto_class,
-                    f'해당 dto: {dto.serializer.dto_class}\n'
-                    f'가져야 할 dto: {self.output_dto_class}'
-                )
-            else:
-                self.assertTrue(
-                    dto.serializer.dto_class is self.output_dto_class,
-                    f'해당 dto: {dto.serializer.dto_class}\n'
-                    f'가져야 할 dto: {self.output_dto_class}'
-                )
-        if get_origin(self.output_dto_class) == list:
-            DTOChecker.run(dto, get_args(self.output_dto_class)[0])
-        else:
-            DTOChecker.run(dto, self.output_dto_class)
 
-    def change_to_output_dto(self, dto) -> output_dto_class:
-        output_dto = DTOFormatter.run(dto, self.output_dto_class)
-        return output_dto
+        # List 타입 처리 (List[SomeDTO])
+        if get_origin(self.output_dto_class) == list:
+            expected_dto_class = get_args(self.output_dto_class)[0]
+
+            # dto가 리스트인지 확인
+            if not isinstance(dto, list):
+                self.fail(f'Expected list but got {type(dto)}')
+
+            # 빈 리스트는 통과
+            if len(dto) == 0:
+                return
+
+            # 각 항목 검증
+            for item in dto:
+                self._validate_single_dto(item, expected_dto_class)
+        else:
+            # 단일 DTO 검증
+            self._validate_single_dto(dto, self.output_dto_class)
+
+    def _validate_single_dto(self, dto, dto_class):
+        """단일 DTO 검증"""
+        # None 체크
+        if dto is None:
+            self.fail(f'DTO is None, expected {dto_class}')
+
+        # Pydantic BaseModel 체크
+        if isinstance(dto, BaseModel):
+            # 타입 검증
+            if not isinstance(dto, dto_class):
+                self.fail(
+                    f'DTO type mismatch:\n'
+                    f'  Expected: {dto_class}\n'
+                    f'  Got: {type(dto)}'
+                )
+
+            # Pydantic validation 자동 실행됨 (인스턴스 생성 시)
+            # 추가 검증 필요시 여기에 작성
+            return
+
+        # dict인 경우 Pydantic 모델로 변환 시도
+        if isinstance(dto, dict):
+            try:
+                validated_dto = dto_class.model_validate(dto)
+                return
+            except ValidationError as e:
+                self.fail(
+                    f'DTO validation failed:\n'
+                    f'  Expected: {dto_class}\n'
+                    f'  Errors: {e.errors()}'
+                )
+
+        # 기타 타입은 실패
+        self.fail(
+            f'Unsupported DTO type:\n'
+            f'  Expected: {dto_class}\n'
+            f'  Got: {type(dto)}'
+        )
+
+    def change_to_output_dto(self, dto):
+        """
+        dict 또는 ORM 객체를 output DTO로 변환
+
+        Args:
+            dto: dict, Django 모델 인스턴스, 또는 이미 DTO인 객체
+
+        Returns:
+            output_dto_class 인스턴스
+        """
+        if self.output_dto_class is None:
+            self.fail('you have to set output_dto_class or use @dto_wrapper')
+
+        # 이미 DTO인 경우
+        if isinstance(dto, self.output_dto_class):
+            return dto
+
+        # dict에서 변환
+        if isinstance(dto, dict):
+            return self.output_dto_class.model_validate(dto)
+
+        # ORM 모델에서 변환
+        try:
+            return self.output_dto_class.model_validate(dto, from_attributes=True)
+        except ValidationError as e:
+            self.fail(f'Failed to convert to DTO: {e.errors()}')
 
     @contextlib.contextmanager
     def sql_validator(self):
